@@ -498,11 +498,12 @@ agent-desktop mcp                      # every command as an MCP tool on stdio
 
 `denis.strata.enable` sets up an on-demand Podman service on the PC. It uses
 Strata CUDA 13 with ISTA GSQ-RCO IQ3_XXS (3.25-bit), one 128K slot, Q4 KV,
-MTP and no vision. Hot experts sit on the RTX 5070; remaining experts use
-RAM. Strata is asked to leave 8 GiB available and read the Q8_0 engram from
-NVMe on demand. The named `strata-qwen4` volume persists the model, prepared
-files and API key. The first start pulls the image and downloads the model
-(~37 GB for the weights and engram alone).
+MTP and CPU vision. The image encoder uses system RAM rather than competing
+with hot experts for RTX 5070 memory. Strata is asked to leave 8 GiB of RAM
+available and read the Q8_0 engram from NVMe on demand. The named
+`strata-qwen4` volume persists the model, prepared files and API key. The
+first start pulls the image and downloads the model (~37 GB for the weights
+and engram alone).
 
 ```bash
 sudo systemctl start podman-strata-qwen4

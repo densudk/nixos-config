@@ -42,7 +42,7 @@ in
         KV = "q4_0";
         PARALLEL = "1";
         DRAFTING = "mtp";
-        VISION = "off";
+        VISION = "cpu"; # Keep the picture reader off the RTX 5070.
         STRATA_SET = "STRATA_RAM_KEEP_GIB=8 ple-io=direct vram-reserve-mib=768";
       };
     };
