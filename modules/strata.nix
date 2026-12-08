@@ -9,7 +9,17 @@ let
   cdi = "nvidia-container-toolkit-cdi-generator.service";
 in
 {
-  options.denis.strata.enable = lib.mkEnableOption "on-demand Strata Qwen4 serving on NVIDIA via Podman";
+  options.denis.strata = {
+    enable = lib.mkEnableOption "on-demand Strata Qwen4 serving on NVIDIA via Podman";
+    context = lib.mkOption {
+      type = lib.types.enum [
+        "128k"
+        "256k"
+      ];
+      default = "128k";
+      description = "Maximum context window for the single Strata Qwen4 slot.";
+    };
+  };
 
   config = lib.mkIf cfg.enable {
     assertions = [
@@ -39,7 +49,7 @@ in
       environment = {
         FAMILY = "qwen4-35b-a3b";
         MODEL = "GSQ-RCO-IQ3_XXS";
-        CONTEXT = "128k";
+        CONTEXT = cfg.context;
         KV = "q4_0";
         PARALLEL = "1";
         DRAFTING = "mtp";

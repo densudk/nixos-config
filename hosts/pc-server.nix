@@ -77,7 +77,10 @@
   users.groups.minecraft.gid = 978;
   systemd.services.minecraft-server.wantedBy = lib.mkForce [ ];
 
-  denis.strata.enable = true;
+  denis.strata = {
+    enable = true;
+    context = "256k";
+  };
   virtualisation.podman.enable = true;
   virtualisation.oci-containers = {
     backend = "podman";

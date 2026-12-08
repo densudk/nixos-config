@@ -525,8 +525,13 @@ network. Do not port-forward offline-mode Minecraft.
 ### Qwen4 on Strata (pc only)
 
 `denis.strata.enable` sets up an on-demand Podman service on the PC. It uses
-Strata CUDA 13 with ISTA GSQ-RCO IQ3_XXS (3.25-bit), one 128K slot, Q4 KV,
-MTP and CPU vision. The image encoder uses system RAM rather than competing
+Strata CUDA 13 with ISTA GSQ-RCO IQ3_XXS (3.25-bit), one slot, Q4 KV, MTP
+and CPU vision. `denis.strata.context` defaults to `"128k"` on the desktop;
+`hosts/pc-server.nix` sets it to `"256k"` for the headless boot profile.
+Once the model is loaded, `curl -fsS http://127.0.0.1:8088/health` reports
+`max_context` (131072 or 262144). Pi's client-side context setting is
+separate; leave it at 131072 for an entry shared with the desktop.
+The image encoder uses system RAM rather than competing
 with hot experts for RTX 5070 memory. Strata is asked to leave 8 GiB of RAM
 available and read the Q8_0 engram from NVMe on demand. The named
 `strata-qwen4` volume persists the model, prepared files and API key. The
