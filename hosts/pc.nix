@@ -99,7 +99,7 @@
 
   # ── Ollama (local LLM server, CUDA on the RTX 5070) ──
   services.ollama = {
-    enable = true;
+    enable = false;
     package = pkgs.ollama-cuda;
     host = "0.0.0.0";
   };
