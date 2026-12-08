@@ -29,6 +29,7 @@
     firewall = {
       enable = true;
       interfaces.eno1.allowedTCPPorts = [
+        8088 # Strata Qwen4 LLM server (API-key protected)
         8096 # Jellyfin HTTP
         8920 # Jellyfin HTTPS
         25565 # Minecraft Java; do not port-forward this offline-mode server.

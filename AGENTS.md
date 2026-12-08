@@ -531,6 +531,10 @@ and CPU vision. `denis.strata.context` defaults to `"128k"` on the desktop;
 Once the model is loaded, `curl -fsS http://127.0.0.1:8088/health` reports
 `max_context` (131072 or 262144). Pi's client-side context setting is
 separate; leave it at 131072 for an entry shared with the desktop.
+Port 8088 is published on all interfaces and opened in both profiles'
+firewalls (2026-12-09), so other LAN machines can reach it; Strata
+generates its own API key (persisted in the volume), so exposing it is
+safe — do not port-forward 8088.
 The image encoder uses system RAM rather than competing
 with hot experts for RTX 5070 memory. Strata is asked to leave 8 GiB of RAM
 available and read the Q8_0 engram from NVMe on demand. The named

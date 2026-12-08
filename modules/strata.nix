@@ -37,7 +37,11 @@ in
       image = "ghcr.io/niko1221/strata@sha256:a6a07436053436eda13ee8b6905b149ba6e466eb68a8a3180ee4f3238198cb8e";
       # Loading the model competes with the desktop for RAM and VRAM.
       autoStart = false;
-      ports = [ "127.0.0.1:8088:8080" ];
+      # LAN-facing (2026-12-09): was loopback-only, unreachable from other
+      # machines. Unlike Ollama, Strata generates its own API key on first
+      # start (stored in /data), so exposing it is safe. Port 8088 is opened
+      # in the pc firewall; do not port-forward it.
+      ports = [ "8088:8080" ];
       devices = [ "nvidia.com/gpu=0" ];
       volumes = [ "strata-qwen4:/data" ];
       extraOptions = [
