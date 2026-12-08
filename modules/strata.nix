@@ -14,7 +14,8 @@ in
   config = lib.mkIf cfg.enable {
     assertions = [
       {
-        assertion = config.denis.podman.enable && config.virtualisation.oci-containers.backend == "podman";
+        assertion =
+          config.virtualisation.podman.enable && config.virtualisation.oci-containers.backend == "podman";
         message = "denis.strata.enable requires Podman as the OCI container backend.";
       }
     ];

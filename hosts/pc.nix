@@ -7,9 +7,16 @@
   # ╔══════════════════════════════════════════════════════════╗
   # ║  PC — Desktop (AMD Ryzen + NVIDIA RTX 5070 / Blackwell)  ║
   # ╚══════════════════════════════════════════════════════════╝
-  # Thin host: imports the shared layer and sets `denis.*` values.
-  # Hardware-specific bits (NVIDIA, file systems) stay below.
-  imports = [ ../modules/shared.nix ];
+  # Desktop defaults; shared machine settings also apply to the server profile.
+  imports = [
+    ./pc-common.nix
+    ../modules/shared.nix
+  ];
+
+  specialisation.server = {
+    inheritParentConfig = false;
+    configuration.imports = [ ./pc-server.nix ];
+  };
 
   # ── Host identity ─────────────────────────────────────
   denis.hostName = "pc";
@@ -62,12 +69,8 @@
   };
 
   # ── Minecraft server (Paper, port 25565) ──────────────
-  # World lives in /var/lib/minecraft. Offline accounts on the clients,
-  # so online-mode is off — do not expose the port past the LAN/VPN.
+  # Keep the server off on the desktop. The headless boot profile can start it.
   denis.minecraft.enable = false;
-  denis.minecraft.memory = "6G";
-  denis.minecraft.motd = "denis's pc";
-  denis.minecraft.onlineMode = false;
 
   # ── Agent computer use ────────────────────────────────
   # agent-desktop reads app accessibility trees (AT-SPI) so an agent can
@@ -89,13 +92,6 @@
     # with Prism's "Offline" account and no Microsoft login.
     (pkgs.callPackage ../pkgs/prismlauncher.nix { })
   ];
-
-  # ── NVIDIA (RTX 5070 / Blackwell, open kernel module) ─
-  hardware.nvidia = {
-    open = true;
-    powerManagement.enable = true; # needed for proper suspend/resume
-  };
-  services.xserver.videoDrivers = [ "nvidia" ];
 
   # ── Ollama (local LLM server, CUDA on the RTX 5070) ──
   services.ollama = {
@@ -133,14 +129,4 @@
   # Note: the resulting binary targets sm_120 only — it would not run on
   # the g14's RTX 3050 (sm_86) if ollama were ever enabled there.
   nixpkgs.config.cudaCapabilities = [ "12.0" ];
-
-  # ── Jellyfin media (256GB loopback mount) ──────────────
-  fileSystems."/home/denis/jellyfin/media" = {
-    device = "/home/denis/jellyfin/media.img";
-    fsType = "ext4";
-    options = [
-      "loop"
-      "noatime"
-    ];
-  };
 }
