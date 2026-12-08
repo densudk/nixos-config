@@ -49,6 +49,7 @@ in
     ./gopro-webcam.nix # denis.goproWebcam.enable
     ./minecraft.nix # denis.minecraft.enable
     ./agent-desktop.nix # denis.agentDesktop.enable
+    ./strata.nix # denis.strata.enable
   ];
 
   options.denis = {

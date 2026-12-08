@@ -36,6 +36,7 @@
   denis.tmux.enable = true;
   denis.voiceTyping.enable = true;
   denis.goproWebcam.enable = true; # GoPro HERO9 as /dev/video42
+  denis.strata.enable = true;
 
   # ── VPN passthrough ───────────────────────────────────
   # Happ's TUN takes the default route and installs a catch-all policy rule

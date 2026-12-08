@@ -78,7 +78,8 @@ nixos-config/
     │                               #   denis.asus.animeMatrix.enable
     ├── voice-typing.nix            # denis.voiceTyping.enable
     ├── gopro-webcam.nix            # denis.goproWebcam.enable
-    └── agent-desktop.nix           # denis.agentDesktop.enable
+    ├── agent-desktop.nix           # denis.agentDesktop.enable
+    └── strata.nix                  # denis.strata.enable
 ```
 
 **Pattern:** `modules/shared.nix` is the shared layer. It imports every common
@@ -492,6 +493,30 @@ agent-desktop mcp                      # every command as an MCP tool on stdio
 - Bumping: set `version` in `pkgs/agent-desktop.nix`, replace `hash`
   (`nix hash file <tarball>`), and check the archive still ships both the
   CLI and `agent-desktop-linux-clipboard-owner`.
+
+### Qwen4 on Strata (pc only)
+
+`denis.strata.enable` sets up an on-demand Podman service on the PC. It uses
+Strata CUDA 13 with ISTA GSQ-RCO IQ3_XXS (3.25-bit), one 128K slot, Q4 KV,
+MTP and no vision. Hot experts sit on the RTX 5070; remaining experts use
+RAM. Strata is asked to leave 8 GiB available and read the Q8_0 engram from
+NVMe on demand. The named `strata-qwen4` volume persists the model, prepared
+files and API key. The first start pulls the image and downloads the model
+(~37 GB for the weights and engram alone).
+
+```bash
+sudo systemctl start podman-strata-qwen4
+sudo journalctl -fu podman-strata-qwen4
+# After it is ready, show the key for http://127.0.0.1:8088/v1:
+sudo podman exec strata-qwen4 strata launch --show-key --preset docker
+sudo systemctl stop podman-strata-qwen4
+```
+
+It does not start at boot or open a firewall port. The host port is 8088
+because 8080 is reserved for the linkers demo. To check the target (~70
+generated tokens/s), use a warm request with ~120K tokens of actual
+history and monitor `MemAvailable` during prefill and decode; the engine
+reserve setting is not a host-wide memory guarantee.
 
 ### Update Pi to the latest upstream code
 `pi` is not the nixpkgs `pi-coding-agent` package (that one is bumped by a bot
