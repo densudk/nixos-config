@@ -36,7 +36,7 @@ in
       # Strata v0.2.29 / CUDA 13, including the updated Qwen4 MTP layer support.
       image = "ghcr.io/niko1221/strata@sha256:a6a07436053436eda13ee8b6905b149ba6e466eb68a8a3180ee4f3238198cb8e";
       # Loading the model competes with the desktop for RAM and VRAM.
-      autoStart = false;
+      autoStart = true;
       # LAN-facing (2026-12-09): was loopback-only, unreachable from other
       # machines. Unlike Ollama, Strata generates its own API key on first
       # start (stored in /data), so exposing it is safe. Port 8088 is opened

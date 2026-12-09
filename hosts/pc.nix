@@ -21,11 +21,24 @@
   # ── Host identity ─────────────────────────────────────
   denis.hostName = "pc";
 
-  # ── Firewall: kept off on pc ─────────────────────────
-  # Flipped off 2026-08-31 ("temporarily disabled") and never reverted.
-  # Turning it on needs the LAN ports opened first, e.g. 8080 for the
-  # linkers demo (systemd user service on this box).
-  denis.firewall.enable = false;
+  # ── Firewall ─────────────────────────────────────────
+  # Re-enabled 2026-11-21: it had been off since 2026-08-31 and the box
+  # was getting hammered from the internet (unauthenticated Ollama on
+  # :11434). Shared defaults (SSH, marimo, KDE Connect) are in
+  # modules/network.nix; host-specific LAN ports are opened below.
+  denis.firewall.enable = true;
+
+  # LAN-facing ports this host publishes. These are opened on every
+  # interface, so make sure the router does NOT port-forward them, or
+  # they are reachable from the internet again.
+  networking.firewall.allowedTCPPorts = [
+    8080 # linkers demo (systemd user service)
+    8000 # phonon dictation ASR container
+    8088 # strata Qwen4 LLM server (API-key protected)
+    8096 # Jellyfin
+    8920 # Jellyfin (transcode/HTTPS)
+    25565 # Minecraft
+  ];
 
   # ── Kernel / routing ──────────────────────────────────
   denis.latestKernel = true;
@@ -94,10 +107,13 @@
   ];
 
   # ── Ollama (local LLM server, CUDA on the RTX 5070) ──
+  # Loopback only: the API is unauthenticated, and binding 0.0.0.0 left it
+  # reachable from the internet (random hosts were using it). Local clients
+  # (pi: ~/.pi/agent/models.json, mason) talk to 127.0.0.1:11434.
   services.ollama = {
     enable = false;
     package = pkgs.ollama-cuda;
-    host = "0.0.0.0";
+    host = "127.0.0.1";
   };
 
   # ── Phonon-2 dictation ASR (mason's web client) ────────
@@ -105,8 +121,8 @@
   # POST http://<page host>:8000/v1/audio/transcriptions (multipart).
   # The model (~164 MB) is fetched from Hugging Face on first start and
   # kept in the phonon-cache volume. CPU-only; no GPU needed.
-  # NOTE: bound to all interfaces — the unauthenticated endpoint is LAN-
-  # exposed, same as ollama above (firewall is off on this host).
+  # NOTE: bound to all interfaces; port 8000 is opened for LAN use in the
+  # firewall block above. It is unauthenticated — do not port-forward it.
   virtualisation.oci-containers = {
     backend = "podman";
     containers.phonon = {
