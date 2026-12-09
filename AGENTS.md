@@ -526,10 +526,11 @@ network. Do not port-forward offline-mode Minecraft.
 
 `denis.strata.enable` sets up an on-demand Podman service on the PC. It uses
 Strata CUDA 13 with ISTA GSQ-RCO IQ3_XXS (3.25-bit), one slot, Q4 KV, MTP
-and CPU vision. `denis.strata.context` defaults to `"128k"` on the desktop;
-`hosts/pc-server.nix` sets it to `"256k"` for the headless boot profile.
-Once the model is loaded, `curl -fsS http://127.0.0.1:8088/health` reports
-`max_context` (131072 or 262144). Pi's client-side context setting is
+and CPU vision. `denis.strata.context` defaults to `"256k"` on both profiles;
+set `"128k"` in a host file to halve the window and free RAM/VRAM for the
+rest of the machine. Once the model is loaded,
+`curl -fsS http://127.0.0.1:8088/health` reports `max_context` (131072 or
+262144). Pi's client-side context setting is
 separate; leave it at 131072 for an entry shared with the desktop.
 Port 8088 is published on all interfaces and opened in both profiles'
 firewalls (2026-12-09), so other LAN machines can reach it; Strata

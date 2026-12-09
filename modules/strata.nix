@@ -16,8 +16,13 @@ in
         "128k"
         "256k"
       ];
-      default = "128k";
-      description = "Maximum context window for the single Strata Qwen4 slot.";
+      default = "256k";
+      description = ''
+        Maximum context window for the single Strata Qwen4 slot.
+
+        "256k" (the default) is the full window; "128k" halves it when you
+        want to leave more RAM and VRAM to the desktop.
+      '';
     };
   };
 

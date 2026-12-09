@@ -78,10 +78,8 @@
   users.groups.minecraft.gid = 978;
   systemd.services.minecraft-server.wantedBy = lib.mkForce [ ];
 
-  denis.strata = {
-    enable = true;
-    context = "256k";
-  };
+  # Strata runs at the 256k default; no context override here.
+  denis.strata.enable = true;
   virtualisation.podman.enable = true;
   virtualisation.oci-containers = {
     backend = "podman";
