@@ -105,5 +105,16 @@ in
         white-list = false;
       };
     };
+
+    # nixpkgs' sandbox deny-lists the @chown syscall group, but Paper's server
+    # thread calls fchown() while loading the world. The seccomp filter kills it
+    # with SIGSYS before the port is ever bound (kernel audit: type=1326 sig=31
+    # syscall=93, comm="Server thread"), so the unit crash-loops and 25565 never
+    # listens. systemd merges repeated SystemCallFilter= lines in order, so
+    # re-allowing @chown after the denial undoes exactly that one entry and
+    # leaves the rest of the hardening intact. Safe here: the service runs as
+    # the unprivileged `minecraft` user, and an unprivileged fchown can only
+    # re-group a file the caller already owns.
+    systemd.services.minecraft-server.serviceConfig.SystemCallFilter = [ "@chown" ];
   };
 }
