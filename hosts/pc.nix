@@ -54,7 +54,7 @@
 
   denis.wakeOnLan.ethernetInterface = "eno1";
   denis.tmux.enable = true;
-  denis.voiceTyping.enable = true;
+  denis.voiceTyping.enable = false;
   denis.goproWebcam.enable = true; # GoPro HERO9 as /dev/video42
   denis.strata.enable = true;
 
