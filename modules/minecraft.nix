@@ -7,6 +7,17 @@
 
 let
   cfg = config.denis.minecraft;
+
+  # Fixed by nixpkgs' minecraft-server module; the CLI and the sudo rule below
+  # both have to name it exactly.
+  unit = "minecraft-server";
+
+  # `minecraft on|off|status|logs` — see pkgs/minecraft/.
+  package = pkgs.callPackage ../pkgs/minecraft {
+    serviceName = unit;
+    inherit (cfg) port;
+    idleAfter = cfg.idleShutdown.after;
+  };
 in
 {
   # ── Minecraft Java server (Paper) ─────────────────────
@@ -70,6 +81,42 @@ in
         players in-game with /whitelist add instead.
       '';
     };
+
+    autoStart = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = ''
+        Whether the server comes up at boot. With false it only runs when
+        `minecraft on` asks for it, so a reboot never leaves the JVM ticking
+        a world nobody is in.
+      '';
+    };
+
+    idleShutdown = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = ''
+          Stop the server by itself once no one has been connected for `after`
+          minutes. A timer counts established TCP connections on the game port;
+          server-list pings are UDP, so they never count and an idle world
+          costs nothing. The clock restarts with every start, so a server that
+          was just launched is never stopped while it is still loading.
+        '';
+      };
+
+      after = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 10;
+        description = "Minutes without a player connection before the server is stopped.";
+      };
+
+      interval = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 1;
+        description = "Minutes between idle checks.";
+      };
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -103,6 +150,59 @@ in
         simulation-distance = 8;
         spawn-protection = 0;
         white-list = false;
+      };
+    };
+
+    environment.systemPackages = [ package ];
+
+    # Starting and stopping a system unit is a root operation, and a password
+    # prompt on every `minecraft off` is the friction this is meant to remove.
+    # Wheel members therefore get NOPASSWD for exactly these three verbs on
+    # exactly this unit. sudo takes the *last* matching rule and NixOS writes
+    # user rules after its `%wheel ALL` default, so this one wins. Both path
+    # forms are listed because sudo may compare the path as typed or the store
+    # path the symlink resolves to; if neither ever matches, sudo falls back to
+    # asking for the password and the command still works.
+    security.sudo.extraRules = [
+      {
+        groups = [ "wheel" ];
+        commands = lib.flatten (
+          map (verb: [
+            {
+              command = "/run/current-system/sw/bin/systemctl ${verb} ${unit}";
+              options = [ "NOPASSWD" ];
+            }
+            {
+              command = "${config.systemd.package}/bin/systemctl ${verb} ${unit}";
+              options = [ "NOPASSWD" ];
+            }
+          ]) [ "start" "stop" "restart" ]
+        );
+      }
+    ];
+
+    # autoStart = false drops nixpkgs' multi-user.target want: the server then
+    # stays down across reboots until something runs `minecraft on`.
+    systemd.services.minecraft-server.wantedBy = lib.mkForce (
+      lib.optionals cfg.autoStart [ "multi-user.target" ]
+    );
+
+    # Idle watchdog: `minecraft off` stays the way to keep it up on purpose.
+    systemd.services.minecraft-server-idle = lib.mkIf cfg.idleShutdown.enable {
+      description = "Stop ${unit} after ${toString cfg.idleShutdown.after} minutes without players";
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = "${package}/bin/minecraft idle-check";
+      };
+    };
+
+    systemd.timers.minecraft-server-idle = lib.mkIf cfg.idleShutdown.enable {
+      description = "Check whether ${unit} has been idle";
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnBootSec = "2min";
+        OnUnitActiveSec = "${toString cfg.idleShutdown.interval}min";
+        AccuracySec = "10s";
       };
     };
 

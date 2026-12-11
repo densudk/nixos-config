@@ -79,6 +79,7 @@ nixos-config/
     │                               #   denis.asus.animeMatrix.enable
     ├── voice-typing.nix            # denis.voiceTyping.enable
     ├── gopro-webcam.nix            # denis.goproWebcam.enable
+    ├── minecraft.nix               # denis.minecraft.enable
     ├── agent-desktop.nix           # denis.agentDesktop.enable
     └── strata.nix                  # denis.strata.enable
 ```
@@ -495,6 +496,50 @@ agent-desktop mcp                      # every command as an MCP tool on stdio
   (`nix hash file <tarball>`), and check the archive still ships both the
   CLI and `agent-desktop-linux-clipboard-owner`.
 
+### Minecraft server (Paper, on demand)
+
+`denis.minecraft.enable` runs the Paper world in `/var/lib/minecraft` as the
+`minecraft` system user, logs to the journal, and regenerates
+`server.properties` from the module on every start — port, MOTD and
+`online-mode` change there and take effect on restart, never by hand.
+
+On `pc` the server is on demand: it does not come up at boot, and it stops
+itself once nobody is connected, so a world nobody is playing costs nothing.
+`minecraft` (in `pkgs/minecraft/`) drives it:
+
+```bash
+minecraft on          # start it, wait until port 25565 answers
+minecraft off         # stop it (Paper saves the world first)
+minecraft restart     # both
+minecraft status      # state, uptime, players, memory, idle timer
+minecraft logs -f     # follow the journal
+```
+
+- A player counts as an established TCP connection on the game port, so
+  server-list pings (UDP) never keep the server up.
+- `denis.minecraft.idleShutdown` (on for both PC profiles) stops the server
+  after `after` minutes (default 10) with no player, checked every `interval`
+  minute. The clock is keyed to the unit's InvocationID, so it restarts with
+  every start and a server that was just launched is never stopped while it is
+  still loading the world. `minecraft off` remains the way to keep it up on
+  purpose.
+- `denis.minecraft.autoStart = false` (set in `hosts/pc-common.nix`) drops
+  nixpkgs' `multi-user.target` want: after a reboot the server stays down
+  until something runs `minecraft on`.
+- Starting and stopping a system unit is a root operation, so wheel members get
+  NOPASSWD sudo for exactly `systemctl start|stop|restart minecraft-server`,
+  written for both `/run/current-system/sw/bin/systemctl` and the store path it
+  resolves to (sudo may compare either). If the rule ever stops matching, sudo
+  asks for the password and the command still works.
+- The world is offline-mode (`onlineMode = false`, Paper's
+  `enforce-secure-profile = false`): keep 25565 LAN-only and never
+  port-forward it.
+- `pkgs/minecraft/minecraft.sh` is the whole CLI; the expression only pins
+  `ss`/`systemctl`/`journalctl` and bakes in the unit name, port and idle
+  window. It deliberately does not put `sudo` in its own PATH — that would
+  shadow the setuid wrapper in `/run/wrappers/bin` with the plain store sudo,
+  which cannot escalate.
+
 ### Headless server boot profile (pc only)
 
 Run `sudo nixos-rebuild boot --flake ~/nixos-config#pc` and select the
@@ -509,7 +554,7 @@ in this profile. All three workloads are off by default and can be managed
 independently:
 
 ```bash
-sudo systemctl start minecraft-server      # existing Paper world, TCP 25565
+minecraft on                                # existing Paper world, TCP 25565
 sudo systemctl start podman-jellyfin        # existing media/library, 8096/8920
 sudo systemctl start podman-strata-qwen4    # existing model and key, loopback 8088
 sudo systemctl stop minecraft-server podman-jellyfin podman-strata-qwen4
